@@ -1,0 +1,35 @@
+# OpenWrt 25.12.6 x86/64 generic image for Proxmox VE.
+CONFIG_TARGET_x86=y
+CONFIG_TARGET_x86_64=y
+CONFIG_TARGET_MULTI_PROFILE=y
+CONFIG_TARGET_DEVICE_x86_64_DEVICE_generic=y
+CONFIG_TARGET_DEVICE_PACKAGES_x86_64_DEVICE_generic=""
+
+# LuCI and Chinese localization.
+CONFIG_PACKAGE_luci=y
+CONFIG_PACKAGE_luci-compat=y
+CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
+CONFIG_PACKAGE_luci-i18n-firewall-zh-cn=y
+CONFIG_PACKAGE_luci-app-firewall=y
+CONFIG_PACKAGE_luci-app-package-manager=y
+CONFIG_PACKAGE_luci-mod-admin-full=y
+
+# OAF 7.0.2. The kmod is rebuilt against this exact kernel.
+CONFIG_PACKAGE_kmod-oaf=y
+CONFIG_PACKAGE_appfilter=y
+CONFIG_PACKAGE_luci-app-oaf=y
+CONFIG_PACKAGE_luci-i18n-oaf-zh-cn=y
+
+# Proxmox VE virtual hardware.
+CONFIG_PACKAGE_kmod-virtio-balloon=y
+CONFIG_PACKAGE_kmod-virtio-blk=y
+CONFIG_PACKAGE_kmod-virtio-net=y
+CONFIG_PACKAGE_kmod-virtio-scsi=y
+CONFIG_PACKAGE_qemu-ga=y
+
+# Reproducible build metadata.
+CONFIG_VERSIONOPT=y
+CONFIG_VERSION_FILENAMES=y
+CONFIG_VERSION_DIST="OpenWrt-OAF"
+CONFIG_VERSION_NUMBER="25.12.6-oaf7.0.2"
+CONFIG_VERSION_CODE="PVE-x86_64"
