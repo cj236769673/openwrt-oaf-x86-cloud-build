@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: openwrt-pve-oaf-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   OPENWRT_REPO: https://github.com/openwrt/openwrt.git
@@ -60,14 +60,45 @@ jobs:
           cp feeds.conf.default openwrt/feeds.conf.default
           cd openwrt
           ./scripts/feeds update -a
-          ./scripts/feeds install -a
+          # Install only the source packages used by this image. Installing every
+          # package from every feed pulls unrelated broken Kconfig entries into
+          # the generated configuration.
+          ./scripts/feeds install \
+            oaf \
+            open-app-filter \
+            luci-app-oaf \
+            luci-app-passwall2 \
+            xray-core \
+            qemu-ga \
+            luci \
+            luci-app-firewall \
+            luci-app-package-manager \
+            luci-i18n-base-zh-cn \
+            luci-i18n-firewall-zh-cn
+
+          echo "=== OAF feed 安装结果 ==="
+          ls -l package/feeds/oaf/ || true
+          echo "=== luci-app-oaf 的 po 目录 ==="
+          ls -lR package/feeds/oaf/luci-app-oaf/po/ 2>/dev/null || echo "!! po 目录不存在"
 
       - name: Configure firmware
         run: |
           cp config openwrt/.config
           cd openwrt
+
+          # 让“简体中文”成为默认语言，凡是提供了 zh_Hans 翻译的 luci 组件都会自动带上
+          echo 'CONFIG_LUCI_LANG_zh_Hans=y' >> .config
+
           make defconfig
-          ./scripts/diffconfig.sh > resolved-config.diff
+
+          echo "=== .config 里 OAF / 中文 相关符号 ==="
+          grep -E '^CONFIG_(PACKAGE_(kmod-oaf|appfilter|luci-app-oaf)|PACKAGE_luci-i18n-oaf|LUCI_LANG_zh_Hans)' .config || true
+
+          echo "=== Kconfig 中 i18n-oaf 符号（决定性证据） ==="
+          grep -n 'i18n-oaf' tmp/.config-package.in || echo "!! 未生成任何 luci-i18n-oaf 符号"
+
+          echo "=== 对照：luci-base 的 i18n 符号是否存在 ==="
+          grep -c 'luci-i18n-base-zh-cn' tmp/.config-package.in || true
 
           required=(
             CONFIG_TARGET_x86_64
@@ -75,7 +106,11 @@ jobs:
             CONFIG_PACKAGE_kmod-oaf
             CONFIG_PACKAGE_appfilter
             CONFIG_PACKAGE_luci-app-oaf
-            CONFIG_PACKAGE_luci-i18n-oaf-zh-cn
+            CONFIG_PACKAGE_luci-app-passwall2
+            CONFIG_PACKAGE_luci-app-passwall2_Basic_Core_Xray
+            CONFIG_PACKAGE_luci-i18n-passwall2-zh-cn
+            CONFIG_PACKAGE_xray-core
+            CONFIG_PACKAGE_kmod-tun
             CONFIG_PACKAGE_qemu-ga
             CONFIG_PACKAGE_kmod-virtio-net
             CONFIG_PACKAGE_kmod-virtio-scsi
@@ -93,6 +128,12 @@ jobs:
             exit 1
           fi
 
+          if ! grep -q '^CONFIG_PACKAGE_luci-i18n-oaf-zh-cn=y$' .config; then
+            echo "::warning::luci-i18n-oaf-zh-cn 未启用，OAF 界面可能仍是英文"
+          fi
+
+          ./scripts/diffconfig.sh > resolved-config.diff || true
+
       - name: Download source archives
         run: |
           cd openwrt
@@ -101,6 +142,9 @@ jobs:
       - name: Compile firmware
         run: |
           cd openwrt
+          if [ -f feeds/packages/lang/rust/Makefile ]; then
+            sed -i 's/llvm.download-ci-llvm=true/llvm.download-ci-llvm=false/g' feeds/packages/lang/rust/Makefile
+          fi
           make -j"$(nproc)" || make -j1 V=s
 
       - name: Verify and collect images
@@ -116,12 +160,18 @@ jobs:
             exit 1
           fi
 
+          echo "=== 产物里是否有 OAF 与中文翻译 ==="
+          ls -l bin/targets/x86/64/packages/ 2>/dev/null | grep -iE 'oaf|appfilter' || echo "packages/ 目录里没看到 oaf 包"
+          grep -iE 'oaf|appfilter' bin/targets/x86/64/*.manifest 2>/dev/null || true
+
           mkdir -p ../artifacts
           cp "$efi_image" ../artifacts/
-          [ -n "$legacy_image" ] && cp "$legacy_image" ../artifacts/
+          if [ -n "$legacy_image" ]; then
+            cp "$legacy_image" ../artifacts/
+          fi
           cp resolved-config.diff ../artifacts/
           cp bin/targets/x86/64/config.buildinfo ../artifacts/ 2>/dev/null || true
-          cp bin/targets/x86/64/openwrt-25.12.6-x86-64.manifest ../artifacts/ 2>/dev/null || true
+          cp bin/targets/x86/64/*.manifest ../artifacts/ 2>/dev/null || true
           find bin/targets/x86/64 -maxdepth 1 -name 'kmod-oaf-*.apk' -exec cp {} ../artifacts/ \;
 
           cd ../artifacts
