@@ -9,6 +9,7 @@ EFI 镜像，不需要在本地安装 Linux 或 OpenWrt 编译工具链。
 - 最新 OAF 7.0.2，固定到 Git tag
 - `kmod-oaf` 使用当前固件内核自动重新编译
 - OAF 中文 LuCI
+- PassWall2 + Xray 内核与中文 LuCI
 - PVE VirtIO 网络、磁盘和 SCSI 驱动
 - QEMU Guest Agent
 - SquashFS 镜像：保留系统分区并支持恢复
@@ -24,6 +25,9 @@ EFI 镜像，不需要在本地安装 Linux 或 OpenWrt 编译工具链。
    `openwrt-25.12.6-x86-64-oaf-7.0.2-pve`。
 
 GitHub 云端完成全部交叉编译，不会占用本机 CPU 或磁盘。
+
+工作流只安装镜像实际需要的软件源码，不会执行 `feeds install -a`。
+这可以避免 `knot-resolver`、`openappid` 等无关包的 Kconfig 问题阻断构建。
 
 ## PVE 导入
 
