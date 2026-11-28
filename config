@@ -22,10 +22,11 @@ CONFIG_PACKAGE_luci-app-oaf=y
 CONFIG_PACKAGE_luci-i18n-oaf-zh-cn=y
 
 # Proxmox VE virtual hardware.
-CONFIG_PACKAGE_kmod-virtio-balloon=y
-CONFIG_PACKAGE_kmod-virtio-blk=y
-CONFIG_PACKAGE_kmod-virtio-net=y
-CONFIG_PACKAGE_kmod-virtio-scsi=y
+# 注意：OpenWrt 25.12.6 里 virtio 驱动已经编译进内核，不再是独立软件包。
+# 依据 target/linux/x86/64/config-6.12 中的 CONFIG_VIRTIO_NET=y / VIRTIO_BLK=y /
+# VIRTIO_SCSI=y / VIRTIO_BALLOON=y / VIRTIO_PCI=y。
+# 因此这里不能写 CONFIG_PACKAGE_kmod-virtio-*，那些符号在本版本不存在，
+# 写了会被 make defconfig 静默丢弃，并让构建前的自检误报缺失。
 CONFIG_PACKAGE_qemu-ga=y
 
 # PassWall2 with Xray.
