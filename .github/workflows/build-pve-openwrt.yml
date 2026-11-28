@@ -86,7 +86,8 @@ jobs:
           grep -E '^CONFIG_(PACKAGE_(kmod-oaf|appfilter|luci-app-oaf|luci-i18n-oaf|luci-app-passwall2|xray-core|kmod-tun|qemu-ga)|LUCI_LANG_zh_Hans)' .config || true
 
           echo "=== 确认 virtio 是内核内置（25.12.6 没有 kmod-virtio-* 包） ==="
-          for sym in VIRTIO VIRTIO_PCI VIRTIO_NET VIRTIO_BLK VIRTIO_SCSI VIRTIO_BALLOON; do
+          # 注意符号名：SCSI 控制器在 6.12 里叫 CONFIG_SCSI_VIRTIO（不是 VIRTIO_SCSI）
+          for sym in VIRTIO VIRTIO_PCI VIRTIO_NET VIRTIO_BLK SCSI_VIRTIO VIRTIO_BALLOON VIRTIO_CONSOLE; do
             if grep -q "^CONFIG_${sym}=y$" target/linux/x86/64/config-6.12; then
               echo "OK   ${sym}=y 已内置"
             else
